@@ -740,6 +740,37 @@ export default () => {
     });
   });
 
+  it("returns focus to the element focused before opening after reopening during closeTimeoutMS", () => {
+    withElementCollector(() => {
+      const node = createHTMLElement("div");
+      const button = createHTMLElement("button");
+      document.body.appendChild(button);
+      button.focus();
+      document.activeElement.should.be.eql(button);
+
+      const props = { isOpen: true, closeTimeoutMS: 100, ariaHideApp: false };
+      const render = isOpen =>
+        ReactDOM.render(<Modal {...props} isOpen={isOpen} />, node);
+
+      const modal = render(true);
+      // Opening moves focus inside the modal.
+      document.activeElement.should.not.be.eql(button);
+
+      // Close, then reopen before the close timeout elapses.
+      render(false);
+      render(true);
+
+      // Finish the pending close right away instead of waiting for it.
+      modal.portal.closeWithoutTimeout();
+      clearTimeout(modal.portal.closeTimer);
+
+      // The element focused before opening gets focus back.
+      document.activeElement.should.be.eql(button);
+
+      ReactDOM.unmountComponentAtNode(node);
+    });
+  });
+
   it("verify default prop of shouldCloseOnOverlayClick", () => {
     const props = { isOpen: true };
     withModal(props, null, modal => {
