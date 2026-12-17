@@ -227,29 +227,35 @@ export default class ModalPortal extends Component {
   };
 
   open = () => {
-    this.beforeOpen();
-    if (this.state.afterOpen && this.state.beforeClose) {
+    // Reopening while the modal is still closing: the portal never finished
+    // closing, so everything done by beforeOpen (body classes, aria-hidden,
+    // portal registration) and the focus scoping is still in place and must
+    // not be applied a second time.
+    if (this.state.isOpen && this.state.beforeClose) {
       clearTimeout(this.closeTimer);
       this.setState({ beforeClose: false });
-    } else {
-      if (this.props.shouldFocusAfterRender) {
-        focusManager.setupScopedFocus(this.node);
-        focusManager.markForFocusLater();
-      }
-
-      this.setState({ isOpen: true }, () => {
-        this.openAnimationFrame = requestAnimationFrame(() => {
-          this.setState({ afterOpen: true });
-
-          if (this.props.isOpen && this.props.onAfterOpen) {
-            this.props.onAfterOpen({
-              overlayEl: this.overlay,
-              contentEl: this.content
-            });
-          }
-        });
-      });
+      return;
     }
+
+    this.beforeOpen();
+
+    if (this.props.shouldFocusAfterRender) {
+      focusManager.setupScopedFocus(this.node);
+      focusManager.markForFocusLater();
+    }
+
+    this.setState({ isOpen: true }, () => {
+      this.openAnimationFrame = requestAnimationFrame(() => {
+        this.setState({ afterOpen: true });
+
+        if (this.props.isOpen && this.props.onAfterOpen) {
+          this.props.onAfterOpen({
+            overlayEl: this.overlay,
+            contentEl: this.content
+          });
+        }
+      });
+    });
   };
 
   close = () => {
