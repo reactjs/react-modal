@@ -1,9 +1,10 @@
 import findTabbable from "./tabbable";
 
 function getActiveElement(el = document) {
-  return el.activeElement.shadowRoot
-    ? getActiveElement(el.activeElement.shadowRoot)
-    : el.activeElement;
+  const activeElement = el.activeElement;
+  return activeElement && activeElement.shadowRoot
+    ? getActiveElement(activeElement.shadowRoot) || activeElement
+    : activeElement;
 }
 
 export default function scopeTab(node, event) {
