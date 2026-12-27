@@ -128,6 +128,46 @@ export default () => {
     });
   });
 
+  it("handles tabbing from a focused shadow host with no inner focus", () => {
+    const children = (
+      <div>
+        <button>first</button>
+        <div tabIndex="0" />
+        <button>last</button>
+      </div>
+    );
+    withModal({ isOpen: true }, children, modal => {
+      const host = mcontent(modal).querySelector('[tabindex="0"]');
+      const shadowRoot = host.attachShadow({ mode: "open" });
+      host.focus();
+      document.activeElement.should.be.eql(host);
+      (shadowRoot.activeElement === null).should.be.true();
+      (() => tabKeyDownWithCode(host)).should.not.throw();
+    });
+  });
+
+  it("wraps tabbing from the last focused element in a shadow root", () => {
+    const children = (
+      <div>
+        <button>first</button>
+        <div tabIndex="0" />
+      </div>
+    );
+    withModal({ isOpen: true }, children, modal => {
+      const content = mcontent(modal);
+      const host = content.querySelector('[tabindex="0"]');
+      const shadowRoot = host.attachShadow({ mode: "open" });
+      const button = document.createElement("button");
+      button.textContent = "last";
+      shadowRoot.appendChild(button);
+      button.focus();
+      document.activeElement.should.be.eql(host);
+      shadowRoot.activeElement.should.be.eql(button);
+      tabKeyDownWithCode(host);
+      document.activeElement.should.be.eql(content.querySelector("button"));
+    });
+  });
+
   describe("shouldCloseOnEsc", () => {
     context("when true", () => {
       it("should close on Esc key event", () => {
