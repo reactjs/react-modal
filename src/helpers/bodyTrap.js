@@ -39,16 +39,38 @@ function focusContent() {
   instances[instances.length - 1].focusContent();
 }
 
+function createTrap(ownerDocument, attribute) {
+  const trap = ownerDocument.createElement("div");
+  trap.setAttribute(attribute, "");
+  trap.style.position = "absolute";
+  trap.style.opacity = "0";
+  trap.setAttribute("tabindex", "0");
+  trap.addEventListener("focus", focusContent);
+  return trap;
+}
+
+// A Tab keydown inside an iframe never reaches the modal. Catch the browser's
+// next focus stop on either side of the overlay, before it reaches a sibling
+// of the portal. The body traps still handle re-entry from browser chrome.
+export function trapPortal(overlay) {
+  const { ownerDocument, parentNode } = overlay;
+  const start = createTrap(ownerDocument, "data-react-modal-portal-trap");
+  const end = createTrap(ownerDocument, "data-react-modal-portal-trap");
+  parentNode.insertBefore(start, overlay);
+  parentNode.insertBefore(end, overlay.nextSibling);
+
+  return () => {
+    for (const trap of [start, end]) {
+      trap.removeEventListener("focus", focusContent);
+      if (trap.parentNode) trap.parentNode.removeChild(trap);
+    }
+  };
+}
+
 function bodyTrap(eventType, openInstances) {
   if (!before && !after) {
-    before = document.createElement("div");
-    before.setAttribute("data-react-modal-body-trap", "");
-    before.style.position = "absolute";
-    before.style.opacity = "0";
-    before.setAttribute("tabindex", "0");
-    before.addEventListener("focus", focusContent);
-    after = before.cloneNode();
-    after.addEventListener("focus", focusContent);
+    before = createTrap(document, "data-react-modal-body-trap");
+    after = createTrap(document, "data-react-modal-body-trap");
   }
 
   instances = openInstances;
