@@ -9,7 +9,7 @@ import SafeHTMLElement, {
   SafeNodeList
 } from "../helpers/safeHTMLElement";
 import portalOpenInstances from "../helpers/portalOpenInstances";
-import "../helpers/bodyTrap";
+import { trapPortal } from "../helpers/bodyTrap";
 
 // so that our CSS is statically analyzable
 const CLASS_NAMES = {
@@ -141,6 +141,9 @@ export default class ModalPortal extends Component {
   }
 
   setOverlayRef = overlay => {
+    if (this.removePortalTrap) this.removePortalTrap();
+    this.removePortalTrap =
+      overlay && overlay.parentNode ? trapPortal(overlay) : null;
     this.overlay = overlay;
     this.props.overlayRef && this.props.overlayRef(overlay);
   };

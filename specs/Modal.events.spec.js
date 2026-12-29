@@ -94,6 +94,72 @@ export default () => {
     });
   });
 
+  it("contains focus leaving a frame in either direction", () => {
+    withElementCollector(() => {
+      const parent = createHTMLElement("div");
+      document.body.appendChild(parent);
+      const props = { isOpen: true, parentSelector: () => parent };
+      withModal(props, <iframe title="embedded content" />, modal => {
+        const overlay = moverlay(modal);
+        const content = mcontent(modal);
+        const frame = content.querySelector("iframe");
+
+        // Tab inside a frame does not bubble to the modal. Move focus
+        // to the next stop as the browser would when leaving the frame.
+        [overlay.nextSibling, overlay.previousSibling].forEach(stop => {
+          frame.focus();
+          document.activeElement.should.equal(frame);
+          stop.tabIndex.should.equal(0);
+          stop.focus();
+          document.activeElement.should.equal(content);
+        });
+      });
+    });
+  });
+
+  it("keeps focus in the topmost modal and removes its stops on close", () => {
+    withModal({ isOpen: true }, <iframe title="outer" />, outer => {
+      const outerStop = moverlay(outer).nextSibling;
+      const outerFrame = mcontent(outer).querySelector("iframe");
+      let innerStop;
+      withModal({ isOpen: true }, <iframe title="inner" />, inner => {
+        innerStop = moverlay(inner).previousSibling;
+        outerStop.focus();
+        document.activeElement.should.equal(mcontent(inner));
+      });
+      document.body.contains(innerStop).should.equal(false);
+      outerFrame.focus();
+      outerStop.focus();
+      document.activeElement.should.equal(mcontent(outer));
+    });
+  });
+
+  it("cleans up both focus stops when closing a mounted modal", () => {
+    withElementCollector(() => {
+      const node = createHTMLElement("div");
+      const render = isOpen =>
+        ReactDOM.render(
+          <Modal isOpen={isOpen} ariaHideApp={false}>
+            <iframe title="embedded content" />
+          </Modal>,
+          node
+        );
+
+      try {
+        const overlay = moverlay(render(true));
+        const stops = [overlay.previousSibling, overlay.nextSibling];
+        stops.forEach(stop => stop.tabIndex.should.equal(0));
+        render(false);
+        stops.forEach(stop => document.body.contains(stop).should.equal(false));
+        const reopened = moverlay(render(true));
+        reopened.nextSibling.focus();
+        document.activeElement.should.equal(reopened.firstChild);
+      } finally {
+        ReactDOM.unmountComponentAtNode(node);
+      }
+    });
+  });
+
   it("traps tab in the modal on shift + tab", () => {
     const topButton = <button>top</button>;
     const bottomButton = <button>bottom</button>;
