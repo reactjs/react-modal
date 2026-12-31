@@ -37,6 +37,19 @@ export default () => {
         tabbable(elem).should.containEql(div);
       });
 
+      it("includes only the editing host, not its editable descendants", () => {
+        elem.innerHTML =
+          '<div contenteditable><span>Text</span><div contenteditable>Nested</div></div>';
+        tabbable(elem).should.deepEqual([elem.firstChild]);
+      });
+
+      it("excludes non-editable elements and editors with a negative tabindex", () => {
+        elem.innerHTML =
+          '<div contenteditable="false">Text</div>' +
+          '<div contenteditable="true" tabindex="-1">Editor</div>';
+        tabbable(elem).should.deepEqual([]);
+      });
+
       it("includes links with an href", () => {
         const a = document.createElement("a");
         a.href = "foobar";

@@ -62,8 +62,11 @@ function visible(element) {
 
 function focusable(element, isTabIndexNotNaN) {
   const nodeName = element.nodeName.toLowerCase();
+  const isEditingHost =
+    element.isContentEditable &&
+    (!element.parentElement || !element.parentElement.isContentEditable);
   const res =
-    (tabbableNode.test(nodeName) && !element.disabled) ||
+    ((tabbableNode.test(nodeName) || isEditingHost) && !element.disabled) ||
     (nodeName === "a" ? element.href || isTabIndexNotNaN : isTabIndexNotNaN);
   return res && visible(element);
 }
