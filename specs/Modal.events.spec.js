@@ -94,6 +94,27 @@ export default () => {
     });
   });
 
+  it("wraps focus between a contenteditable editor and the last button", () => {
+    const modalContent = (
+      <div>
+        <div contentEditable />
+        <button>Save</button>
+      </div>
+    );
+    withModal({ isOpen: true }, modalContent, modal => {
+      const content = mcontent(modal);
+      const editor = content.querySelector("[contenteditable]");
+      const button = content.querySelector("button");
+
+      button.focus();
+      tabKeyDown(button);
+      document.activeElement.should.equal(editor);
+
+      tabKeyDown(editor, { shiftKey: true });
+      document.activeElement.should.equal(button);
+    });
+  });
+
   it("traps tab in the modal on shift + tab", () => {
     const topButton = <button>top</button>;
     const bottomButton = <button>bottom</button>;
