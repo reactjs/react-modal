@@ -1,5 +1,6 @@
 /* eslint-env mocha */
 import should from "should";
+import sinon from "sinon";
 import React, { Component } from "react";
 import ReactDOM from "react-dom";
 import Modal from "react-modal";
@@ -737,6 +738,70 @@ export default () => {
       modal.portal.open();
       modal.portal.closeWithoutTimeout();
       modal.portal.state.isOpen.should.not.be.ok();
+    });
+  });
+
+  it("returns focus to the element focused before opening after reopening during closeTimeoutMS", () => {
+    withElementCollector(() => {
+      const node = createHTMLElement("div");
+      const button = createHTMLElement("button");
+      document.body.appendChild(button);
+      button.focus();
+      document.activeElement.should.be.eql(button);
+
+      const clock = sinon.useFakeTimers();
+      const render = isOpen =>
+        ReactDOM.render(
+          <Modal isOpen={isOpen} closeTimeoutMS={100} ariaHideApp={false} />,
+          node
+        );
+
+      try {
+        const modal = render(true);
+        document.activeElement.should.equal(mcontent(modal));
+        render(false);
+        clock.tick(25);
+        render(true);
+
+        // The cancelled timeout must not close the reopened dialog.
+        clock.tick(100);
+        document.activeElement.should.equal(mcontent(modal));
+        render(false);
+        clock.tick(100);
+        document.activeElement.should.equal(button);
+        isDocumentWithReactModalOpenClass().should.be.false();
+      } finally {
+        ReactDOM.unmountComponentAtNode(node);
+        clock.restore();
+      }
+    });
+  });
+
+  it("uses the full close timeout on unmount after cancelling a close", () => {
+    withElementCollector(() => {
+      const node = createHTMLElement("div");
+      const clock = sinon.useFakeTimers();
+      const render = isOpen =>
+        ReactDOM.render(
+          <Modal isOpen={isOpen} closeTimeoutMS={100} ariaHideApp={false} />,
+          node
+        );
+
+      try {
+        const portal = render(true).node;
+        render(false);
+        clock.tick(25);
+        render(true);
+        clock.tick(100);
+        ReactDOM.unmountComponentAtNode(node);
+
+        clock.tick(99);
+        document.body.contains(portal).should.be.true();
+        clock.tick(1);
+        document.body.contains(portal).should.be.false();
+      } finally {
+        clock.restore();
+      }
     });
   });
 
