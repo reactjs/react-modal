@@ -1,5 +1,6 @@
 /* eslint-env mocha */
 import should from "should";
+import sinon from "sinon";
 import React, { Component } from "react";
 import ReactDOM from "react-dom";
 import Modal from "react-modal";
@@ -748,26 +749,59 @@ export default () => {
       button.focus();
       document.activeElement.should.be.eql(button);
 
-      const props = { isOpen: true, closeTimeoutMS: 100, ariaHideApp: false };
+      const clock = sinon.useFakeTimers();
       const render = isOpen =>
-        ReactDOM.render(<Modal {...props} isOpen={isOpen} />, node);
+        ReactDOM.render(
+          <Modal isOpen={isOpen} closeTimeoutMS={100} ariaHideApp={false} />,
+          node
+        );
 
-      const modal = render(true);
-      // Opening moves focus inside the modal.
-      document.activeElement.should.not.be.eql(button);
+      try {
+        const modal = render(true);
+        document.activeElement.should.equal(mcontent(modal));
+        render(false);
+        clock.tick(25);
+        render(true);
 
-      // Close, then reopen before the close timeout elapses.
-      render(false);
-      render(true);
+        // The cancelled timeout must not close the reopened dialog.
+        clock.tick(100);
+        document.activeElement.should.equal(mcontent(modal));
+        render(false);
+        clock.tick(100);
+        document.activeElement.should.equal(button);
+        isDocumentWithReactModalOpenClass().should.be.false();
+      } finally {
+        ReactDOM.unmountComponentAtNode(node);
+        clock.restore();
+      }
+    });
+  });
 
-      // Finish the pending close right away instead of waiting for it.
-      modal.portal.closeWithoutTimeout();
-      clearTimeout(modal.portal.closeTimer);
+  it("uses the full close timeout on unmount after cancelling a close", () => {
+    withElementCollector(() => {
+      const node = createHTMLElement("div");
+      const clock = sinon.useFakeTimers();
+      const render = isOpen =>
+        ReactDOM.render(
+          <Modal isOpen={isOpen} closeTimeoutMS={100} ariaHideApp={false} />,
+          node
+        );
 
-      // The element focused before opening gets focus back.
-      document.activeElement.should.be.eql(button);
+      try {
+        const portal = render(true).node;
+        render(false);
+        clock.tick(25);
+        render(true);
+        clock.tick(100);
+        ReactDOM.unmountComponentAtNode(node);
 
-      ReactDOM.unmountComponentAtNode(node);
+        clock.tick(99);
+        document.body.contains(portal).should.be.true();
+        clock.tick(1);
+        document.body.contains(portal).should.be.false();
+      } finally {
+        clock.restore();
+      }
     });
   });
 

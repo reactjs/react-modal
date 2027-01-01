@@ -233,7 +233,7 @@ export default class ModalPortal extends Component {
     // not be applied a second time.
     if (this.state.isOpen && this.state.beforeClose) {
       clearTimeout(this.closeTimer);
-      this.setState({ beforeClose: false });
+      this.setState({ beforeClose: false, closesAt: null });
       return;
     }
 
